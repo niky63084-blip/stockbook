@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="StockBook" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <title>StockBook</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    :root{
+      --bg:#0a0a0f;
+      --s1:#13131c;
+      --s2:#1c1c2a;
+      --s3:#252538;
+      --border:#ffffff12;
+      --text:#f0f0ff;
+      --muted:#7070a0;
+      --r:16px;
+      --c1:#7c5cfc;--c1l:#9d82fd;
+      --c2:#f25c78;--c2l:#f87d93;
+      --c3:#22d3a5;--c3l:#4eedc4;
+      --c4:#f5a623;--c4l:#ffc055;
+    }
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px}
+    .app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto;position:relative}
+
+    /* HEADER */
+    .header{padding:20px 20px 0;background:var(--bg)}
+    .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .logo{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-1px}
+    .logo .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c1);margin-left:3px;vertical-align:middle;margin-bottom:4px}
+    .icon-btn{width:40px;height:40px;border-radius:12px;background:var(--s2);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+
+    /* STATS STRIP */
+    .stats-strip{display:flex;gap:10px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+    .stats-strip::-webkit-scrollbar{display:none}
+    .stat-pill{flex-shrink:0;background:var(--s2);border:1px solid var(--border);border-radius:40px;padding:8px 16px;display:flex;align-items:center;gap:8px}
+    .stat-pill .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+    .stat-val{font-family:'Syne',sans-serif;font-size:18px;font-weight:700}
+    .stat-lbl{font-size:11px;color:var(--muted);white-space:nowrap}
+
+    /* SEARCH */
+    .search-wrap{position:relative;margin-bottom:16px}
+    .search-wrap input{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:14px;padding:13px 16px 13px 44px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s}
+    .search-wrap input:focus{border-color:var(--c1)}
+    .search-wrap input::placeholder{color:var(--muted)}
+    .search-icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:17px;color:var(--muted)}
+
+    /* TABS */
+    .tabs{display:flex;gap:6px;padding:0 20px;margin-bottom:4px}
+    .tab{flex:1;padding:10px 6px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-radius:12px;transition:all .2s;border:1.5px solid transparent}
+    .tab.active{color:var(--text);background:var(--s2);border-color:var(--border)}
+
+    /* CONTENT */
+    .content{flex:1;overflow-y:auto;padding:14px 20px 100px}
+
+    /* CAT CHIPS */
+    .cat-row{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-bottom:14px;padding-bottom:2px}
+    .cat-row::-webkit-scrollbar{display:none}
+    .chip{flex-shrink:0;padding:7px 14px;border-radius:30px;font-size:12px;font-weight:600;background:var(--s2);border:1.5px solid var(--border);color:var(--muted);cursor:pointer;transition:all .2s}
+    .chip.on{color:#fff;border-color:transparent}
+
+    /* ITEM CARD — new design */
+    .item-card{background:var(--s1);border:1.5px solid var(--border);border-radius:20px;padding:16px;margin-bottom:10px;position:relative;overflow:hidden;transition:transform .15s}
+    .item-card:active{transform:scale(0.98)}
+    .card-glow{position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;opacity:.12;pointer-events:none}
+    .card-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+    .cat-badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+    .item-emoji{font-size:28px;width:52px;height:52px;background:var(--s2);border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid var(--border)}
+    .item-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:4px;line-height:1.2}
+    .item-sub{font-size:12px;color:var(--muted)}
+    .stock-display{margin-left:auto;text-align:right;flex-shrink:0}
+    .stock-big{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;line-height:1}
+    .stock-unit{font-size:11px;color:var(--muted);margin-top:2px}
+    .low-tag{display:inline-flex;align-items:center;gap:4px;background:#f5a62318;color:var(--c4l);border:1px solid #f5a62330;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;margin-top:4px}
+
+    /* PROGRESS BAR */
+    .stock-bar-wrap{margin-bottom:12px}
+    .stock-bar-bg{height:4px;background:var(--s3);border-radius:4px;overflow:hidden}
+    .stock-bar-fill{height:100%;border-radius:4px;transition:width .4s}
+
+    /* CARD ACTIONS */
+    .card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .btn-card{padding:10px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:opacity .2s;display:flex;align-items:center;justify-content:center;gap:5px}
+    .btn-card:active{opacity:.7}
+    .btn-green{background:#22d3a518;color:var(--c3l);border:1.5px solid #22d3a530}
+    .btn-red{background:#f25c7818;color:var(--c2l);border:1.5px solid #f25c7830}
+
+    /* FAB */
+    .fab{position:fixed;bottom:28px;right:24px;width:60px;height:60px;border-radius:20px;background:var(--c1);color:#fff;font-size:28px;border:none;cursor:pointer;z-index:100;display:flex;align-items:center;justify-content:center;font-weight:300;box-shadow:0 8px 32px #7c5cfc50}
+    .fab:active{transform:scale(.93)}
+
+    /* MODAL */
+    .overlay{position:fixed;inset:0;background:#00000090;z-index:200;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s}
+    .overlay.open{opacity:1;pointer-events:all}
+    .sheet{background:var(--s1);border-radius:28px 28px 0 0;padding:24px 20px 40px;width:100%;max-width:480px;margin:0 auto;transform:translateY(50px);transition:transform .25s;border:1.5px solid var(--border);border-bottom:none}
+    .overlay.open .sheet{transform:translateY(0)}
+    .sheet-handle{width:40px;height:4px;background:var(--s3);border-radius:4px;margin:0 auto 20px}
+    .sheet-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:20px}
+
+    .lbl{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;display:block}
+    .inp{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-size:15px;font-family:'DM Sans',sans-serif;outline:none;margin-bottom:14px}
+    .inp:focus{border-color:var(--c1)}
+    .sel{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-size:15px;font-family:'DM Sans',sans-serif;outline:none;margin-bottom:14px;appearance:none}
+    .btn-submit{width:100%;padding:15px;background:var(--c1);color:#fff;border:none;border-radius:16px;font-size:16px;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;margin-top:4px;letter-spacing:-.3px}
+    .btn-submit:active{opacity:.85}
+
+    /* HISTORY */
+    .hist-card{background:var(--s1);border:1.5px solid var(--border);border-radius:16px;padding:14px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+    .hist-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+    .hist-name{font-size:14px;font-weight:600;margin-bottom:2px}
+    .hist-time{font-size:11px;color:var(--muted)}
+    .hist-qty{font-family:'Syne',sans-serif;font-size:20px;font-weight:800}
+
+    /* ALERTS */
+    .alert-card{background:var(--s1);border:1.5px solid #f5a62328;border-radius:16px;padding:14px 14px 14px 18px;margin-bottom:8px;display:flex;align-items:center;gap:12px;border-left:4px solid var(--c4)}
+    .alert-name{font-size:14px;font-weight:600;margin-bottom:2px}
+    .alert-detail{font-size:12px;color:var(--c4l)}
+
+    /* EMPTY */
+    .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+    .empty-icon{font-size:52px;margin-bottom:12px;opacity:.5}
+
+    /* SETUP */
+    .setup-step{display:flex;gap:12px;margin-bottom:16px;align-items:flex-start}
+    .step-circle{width:28px;height:28px;border-radius:50%;background:var(--c1);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+    .step-body{font-size:13px;color:var(--muted);line-height:1.6}
+    .step-body strong{color:var(--text)}
+    .code-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;font-family:monospace;font-size:11px;color:#7ec8e3;white-space:pre-wrap;max-height:180px;overflow-y:auto;cursor:pointer;margin:8px 0}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--s2);border:1.5px solid var(--border);color:var(--text);padding:10px 20px;border-radius:30px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;z-index:999;white-space:nowrap;pointer-events:none}
+    .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    /* BOTTOM NAV */
+    .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--s1);border-top:1px solid var(--border);display:flex;padding:12px 20px 24px;gap:0;z-index:50}
+    .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--muted);cursor:pointer;padding:4px 0}
+    .nav-item.on{color:var(--c1l)}
+    .nav-icon{font-size:22px}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">StockBook<span class="dot"></span></div>
+      <button class="icon-btn" onclick="openSetup()">⚙️</button>
+    </div>
+    <div class="stats-strip" id="statsStrip"></div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="searchInput" placeholder="Search items, categories..." oninput="render()" />
+    </div>
+  </div>
+
+  <div style="padding:0 20px">
+    <div class="cat-row" id="catRow"></div>
+  </div>
+
+  <div class="content" id="content"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item on" id="nav-stock" onclick="switchTab('stock',this)">
+    <div class="nav-icon">📦</div><div>Stock</div>
+  </div>
+  <div class="nav-item" id="nav-history" onclick="switchTab('history',this)">
+    <div class="nav-icon">📋</div><div>History</div>
+  </div>
+  <div class="nav-item" id="nav-alerts" onclick="switchTab('alerts',this)">
+    <div class="nav-icon">⚠️</div><div>Alerts</div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openAdd()">＋</button>
+
+<!-- ADD MODAL -->
+<div class="overlay" id="addOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="addTitle">➕ Naya Item</div>
+    <label class="lbl">Item naam</label>
+    <input class="inp" id="f_name" placeholder="jaise: Samsung TV, Denim Jeans..." />
+    <label class="lbl">Category</label>
+    <select class="sel" id="f_cat"></select>
+    <label class="lbl">Quantity</label>
+    <input class="inp" id="f_qty" type="number" placeholder="100" min="0" />
+    <label class="lbl">Low stock alert level</label>
+    <input class="inp" id="f_low" type="number" placeholder="10" min="0" />
+    <label class="lbl">Unit</label>
+    <input class="inp" id="f_unit" placeholder="pcs, kg, meter, box..." />
+    <button class="btn-submit" onclick="submitItem()">✅ Save Karo</button>
+  </div>
+</div>
+
+<!-- STOCK ACTION MODAL -->
+<div class="overlay" id="stockOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="stockTitle">Stock Update</div>
+    <label class="lbl">Quantity</label>
+    <input class="inp" id="s_qty" type="number" placeholder="Kitna?" min="1" />
+    <label class="lbl">Note (optional)</label>
+    <input class="inp" id="s_note" placeholder="Reason ya reference..." />
+    <button class="btn-submit" id="stockBtn" onclick="confirmStock()">Confirm</button>
+  </div>
+</div>
+
+<!-- SETUP MODAL -->
+<div class="overlay" id="setupOverlay">
+  <div class="sheet" style="max-height:90vh;overflow-y:auto">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">⚙️ Setup</div>
+    <div class="setup-step"><div class="step-circle">1</div><div class="step-body"><strong>Google Sheet banao</strong><br>sheets.google.com → New Sheet → "Inventory" naam do.</div></div>
+    <div class="setup-step"><div class="step-circle">2</div><div class="step-body"><strong>Apps Script open karo</strong><br>Extensions → Apps Script → neeche diya code paste karo → Deploy → Web App → URL copy karo.</div></div>
+    <div class="setup-step"><div class="step-circle">3</div><div class="step-body"><strong>URL yahan paste karo</strong></div></div>
+    <label class="lbl">Web App URL</label>
+    <input class="inp" id="cfgUrl" placeholder="https://script.google.com/macros/s/..." />
+    <label class="lbl">Categories (comma se)</label>
+    <input class="inp" id="cfgCats" placeholder="Electronics, Kapda, Grocery, Furniture..." />
+    <label class="lbl">Default low stock level</label>
+    <input class="inp" id="cfgLow" type="number" placeholder="10" />
+    <button class="btn-submit" onclick="saveSetup()">💾 Save</button>
+    <div style="margin-top:20px">
+      <label class="lbl">Apps Script Code (click = copy)</label>
+      <div class="code-box" id="scriptBox" onclick="copyScript()"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CAT_COLORS=[
+  {bg:'#7c5cfc18',text:'#9d82fd',border:'#7c5cfc30',glow:'#7c5cfc'},
+  {bg:'#f25c7818',text:'#f87d93',border:'#f25c7830',glow:'#f25c78'},
+  {bg:'#22d3a518',text:'#4eedc4',border:'#22d3a530',glow:'#22d3a5'},
+  {bg:'#f5a62318',text:'#ffc055',border:'#f5a62330',glow:'#f5a623'},
+  {bg:'#38bdf818',text:'#7dd3fc',border:'#38bdf830',glow:'#38bdf8'},
+  {bg:'#e879f918',text:'#f0abfc',border:'#e879f930',glow:'#e879f9'},
+];
+
+let cfg=JSON.parse(localStorage.getItem('sb_cfg')||'{"url":"","cats":["Electronics","Kapda","Grocery","Furniture","General"],"low":10}');
+let items=JSON.parse(localStorage.getItem('sb_items')||'null')||[
+  {id:'d1',name:'Samsung TV 43"',cat:'Electronics',qty:8,unit:'pcs',low:5,upd:'10/06'},
+  {id:'d2',name:'Denim Jeans',cat:'Kapda',qty:3,unit:'pcs',low:10,upd:'10/06'},
+  {id:'d3',name:'Basmati Rice',cat:'Grocery',qty:50,unit:'kg',low:20,upd:'10/06'},
+  {id:'d4',name:'Wooden Chair',cat:'Furniture',qty:12,unit:'pcs',low:5,upd:'10/06'},
+];
+let history=JSON.parse(localStorage.getItem('sb_hist')||'null')||[
+  {id:'h1',name:'Samsung TV 43"',type:'issue',qty:2,note:'Customer order',time:'10/06 14:30'},
+  {id:'h2',name:'Basmati Rice',type:'add',qty:25,note:'Supplier delivery',time:'10/06 11:00'},
+  {id:'h3',name:'Denim Jeans',type:'issue',qty:7,note:'Retail sale',time:'09/06 17:45'},
+];
+let tab='stock',catFilter='All',editId=null,stockAction=null;
+
+function catColor(cat){const i=cfg.cats.indexOf(cat);return CAT_COLORS[((i<0?0:i))%CAT_COLORS.length]}
+function emojiFor(cat){const m={Electronics:'📱',Kapda:'👗',Grocery:'🛒',Furniture:'🛋️',General:'📦',Footwear:'👟',Stationery:'✏️'};return m[cat]||'📦'}
+function save(){localStorage.setItem('sb_items',JSON.stringify(items));localStorage.setItem('sb_hist',JSON.stringify(history))}
+function now(){const d=new Date();return`${d.getDate()}/${d.getMonth()+1} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
+function today(){const d=new Date();return`${d.getDate()}/${d.getMonth()+1}`}
+
+window.onload=()=>{populateCatSel();renderStats();renderCats();render();setScript()};
+
+function renderStats(){
+  const total=items.length,qty=items.reduce((s,i)=>s+i.qty,0),low=items.filter(i=>i.qty<=i.low).length;
+  document.getElementById('statsStrip').innerHTML=`
+    <div class="stat-pill"><div class="dot" style="background:#7c5cfc"></div><span class="stat-val">${total}</span><span class="stat-lbl">Items</span></div>
+    <div class="stat-pill"><div class="dot" style="background:#22d3a5"></div><span class="stat-val">${qty}</span><span class="stat-lbl">Total Qty</span></div>
+    <div class="stat-pill"><div class="dot" style="background:#f5a623"></div><span class="stat-val">${low}</span><span class="stat-lbl">Low Stock</span></div>
+  `;
+}
+
+function renderCats(){
+  const cats=['All',...new Set(items.map(i=>i.cat))];
+  document.getElementById('catRow').innerHTML=cats.map(c=>{
+    const cc=c==='All'?null:catColor(c);
+    const on=catFilter===c;
+    const style=on&&cc?`background:${cc.bg};color:${cc.text};border-color:${cc.border}`:'';
+    return`<div class="chip ${on?'on':''}" style="${style}" onclick="setCat('${c}')">${c}</div>`;
+  }).join('');
+}
+
+function render(){
+  if(tab==='stock') renderStock();
+  else if(tab==='history') renderHistory();
+  else renderAlerts();
+}
+
+function renderStock(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const list=items.filter(i=>{
+    const mq=!q||i.name.toLowerCase().includes(q)||i.cat.toLowerCase().includes(q);
+    const mc=catFilter==='All'||i.cat===catFilter;
+    return mq&&mc;
+  });
+  if(!list.length){document.getElementById('content').innerHTML=`<div class="empty"><div class="empty-icon">🔍</div><p>Koi item nahi mila</p></div>`;return}
+  const cc_all=catColor;
+  document.getElementById('content').innerHTML=list.map(item=>{
+    const cc=catColor(item.cat);
+    const isLow=item.qty<=item.low;
+    const pct=Math.min(100,Math.round((item.qty/(item.low*3||1))*100));
+    const barColor=isLow?'#f5a623':item.qty>item.low*2?'#22d3a5':'#7c5cfc';
+    const stockColor=isLow?'#ffc055':item.qty>item.low*2?'#4eedc4':'#f0f0ff';
+    return`
+    <div class="item-card">
+      <div class="card-glow" style="background:${cc.glow}"></div>
+      <div class="card-top">
+        <div class="item-emoji">${emojiFor(item.cat)}</div>
+        <div style="flex:1;min-width:0">
+          <div class="item-title">${item.name}</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+            <span class="cat-badge" style="background:${cc.bg};color:${cc.text};border:1px solid ${cc.border}">${item.cat}</span>
+            ${isLow?`<span class="low-tag">⚡ Low</span>`:''}
+          </div>
+        </div>
+        <div class="stock-display">
+          <div class="stock-big" style="color:${stockColor}">${item.qty}</div>
+          <div class="stock-unit">${item.unit||'pcs'}</div>
+        </div>
+      </div>
+      <div class="stock-bar-wrap">
+        <div class="stock-bar-bg"><div class="stock-bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
+      </div>
+      <div class="card-actions">
+        <button class="btn-card btn-green" onclick="openStock('${item.id}','add')">＋ Add Stock</button>
+        <button class="btn-card btn-red" onclick="openStock('${item.id}','issue')">− Issue</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderHistory(){
+  if(!history.length){document.getElementById('content').innerHTML=`<div class="empty"><div class="empty-icon">📋</div><p>Koi history nahi</p></div>`;return}
+  document.getElementById('content').innerHTML=[...history].reverse().map(h=>{
+    const add=h.type==='add';
+    return`<div class="hist-card">
+      <div class="hist-icon" style="background:${add?'#22d3a518':'#f25c7818'}">${add?'📥':'📤'}</div>
+      <div style="flex:1">
+        <div class="hist-name">${h.name}</div>
+        <div class="hist-time">${h.time}${h.note?' · '+h.note:''}</div>
+      </div>
+      <div class="hist-qty" style="color:${add?'#4eedc4':'#f87d93'}">${add?'+':'-'}${h.qty}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAlerts(){
+  const low=items.filter(i=>i.qty<=i.low);
+  if(!low.length){document.getElementById('content').innerHTML=`<div class="empty"><div class="empty-icon">✅</div><p>Sab items ka stock theek hai!</p></div>`;return}
+  document.getElementById('content').innerHTML=low.map(item=>`
+    <div class="alert-card">
+      <div style="font-size:28px">${emojiFor(item.cat)}</div>
+      <div style="flex:1">
+        <div class="alert-name">${item.name}</div>
+        <div class="alert-detail">Sirf ${item.qty} ${item.unit||'pcs'} bacha · Min: ${item.low}</div>
+      </div>
+      <button class="btn-card btn-green" style="width:auto;padding:8px 14px" onclick="openStock('${item.id}','add')">+ Add</button>
+    </div>`).join('');
+}
+
+function switchTab(t,el){
+  tab=t;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+  el.classList.add('on');
+  render();
+}
+
+function setCat(c){catFilter=c;renderCats();render()}
+
+function openAdd(){
+  ['f_name','f_qty','f_unit','f_low'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f_low').value=cfg.low||10;
+  editId=null;
+  document.getElementById('addTitle').textContent='➕ Naya Item';
+  openO('addOverlay');
+}
+
+function submitItem(){
+  const name=document.getElementById('f_name').value.trim();
+  const cat=document.getElementById('f_cat').value;
+  const qty=parseInt(document.getElementById('f_qty').value)||0;
+  const low=parseInt(document.getElementById('f_low').value)||10;
+  const unit=document.getElementById('f_unit').value.trim()||'pcs';
+  if(!name||!cat){toast('❌ Naam aur category zaroori hai!');return}
+  if(editId){const i=items.findIndex(x=>x.id===editId);if(i>-1)items[i]={...items[i],name,cat,qty,low,unit,upd:today()}}
+  else items.push({id:'i'+Date.now(),name,cat,qty,low,unit,upd:today()});
+  save();closeO('addOverlay');renderStats();renderCats();render();toast('✅ Saved!');
+  sync({action:'addItem',name,cat,qty,low,unit});
+}
+
+function openStock(id,type){
+  stockAction={id,type};
+  const item=items.find(i=>i.id===id);
+  document.getElementById('stockTitle').textContent=type==='add'?`➕ Add – ${item.name}`:`➖ Issue – ${item.name}`;
+  document.getElementById('stockBtn').textContent=type==='add'?'✅ Stock Add Karo':'✅ Issue Karo';
+  document.getElementById('stockBtn').style.background=type==='add'?'#22d3a5':'#f25c78';
+  document.getElementById('s_qty').value='';document.getElementById('s_note').value='';
+  openO('stockOverlay');
+}
+
+function confirmStock(){
+  const qty=parseInt(document.getElementById('s_qty').value);
+  const note=document.getElementById('s_note').value.trim();
+  if(!qty||qty<=0){toast('❌ Valid qty daalo!');return}
+  const {id,type}=stockAction;
+  const i=items.findIndex(x=>x.id===id);if(i<0)return;
+  const item=items[i];
+  if(type==='issue'&&qty>item.qty){toast('❌ Itna stock nahi!');return}
+  items[i].qty=type==='add'?item.qty+qty:item.qty-qty;
+  items[i].upd=today();
+  history.push({id:'h'+Date.now(),name:item.name,type,qty,note,time:now()});
+  save();closeO('stockOverlay');renderStats();renderCats();render();
+  toast(type==='add'?`✅ ${qty} add!`:`✅ ${qty} issue!`);
+  sync({action:'updateStock',name:item.name,type,qty,note});
+}
+
+function openSetup(){
+  document.getElementById('cfgUrl').value=cfg.url||'';
+  document.getElementById('cfgCats').value=(cfg.cats||[]).join(', ');
+  document.getElementById('cfgLow').value=cfg.low||10;
+  openO('setupOverlay');
+}
+
+function saveSetup(){
+  cfg={url:document.getElementById('cfgUrl').value.trim(),cats:document.getElementById('cfgCats').value.split(',').map(s=>s.trim()).filter(Boolean),low:parseInt(document.getElementById('cfgLow').value)||10};
+  localStorage.setItem('sb_cfg',JSON.stringify(cfg));
+  populateCatSel();closeO('setupOverlay');toast('✅ Setup saved!');
+}
+
+function populateCatSel(){
+  document.getElementById('f_cat').innerHTML='<option value="">-- Category --</option>'+(cfg.cats||[]).map(c=>`<option>${c}</option>`).join('');
+}
+
+async function sync(payload){
+  if(!cfg.url)return;
+  try{await fetch(cfg.url,{method:'POST',mode:'no-cors',body:JSON.stringify(payload),headers:{'Content-Type':'application/json'}})}catch(e){}
+}
+
+function setScript(){
+  document.getElementById('scriptBox').textContent=`const SHEET='Inventory',LOG='History';
+function doPost(e){
+  try{
+    const d=JSON.parse(e.postData.contents);
+    const ss=SpreadsheetApp.getActiveSpreadsheet();
+    if(d.action==='addItem'){
+      const s=ss.getSheetByName(SHEET)||ss.insertSheet(SHEET);
+      s.appendRow([d.name,d.cat,d.qty,d.unit,d.low,new Date().toLocaleDateString('en-IN')]);
+    }
+    if(d.action==='updateStock'){
+      const s=ss.getSheetByName(SHEET);
+      const v=s.getDataRange().getValues();
+      for(let i=1;i<v.length;i++){
+        if(v[i][0]===d.name){
+          const cur=parseInt(v[i][2])||0;
+          s.getRange(i+1,3).setValue(d.type==='add'?cur+d.qty:cur-d.qty);
+          s.getRange(i+1,6).setValue(new Date().toLocaleDateString('en-IN'));
+          break;
+        }
+      }
+      const log=ss.getSheetByName(LOG)||ss.insertSheet(LOG);
+      log.appendRow([new Date(),d.name,d.type,d.qty,d.note||'']);
+    }
+    return ContentService.createTextOutput('OK');
+  }catch(err){return ContentService.createTextOutput('Error:'+err)}
+}
+function doGet(){
+  const s=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET);
+  return ContentService.createTextOutput(JSON.stringify(s?s.getDataRange().getValues():[]))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+}
+
+function copyScript(){navigator.clipboard.writeText(document.getElementById('scriptBox').textContent);toast('📋 Code copied!')}
+function openO(id){document.getElementById(id).classList.add('open')}
+function closeO(id){document.getElementById(id).classList.remove('open')}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500)}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')}));
+</script>
+</body>
+</html>
